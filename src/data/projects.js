@@ -461,7 +461,6 @@ export const projects = [
       text: 'Every result the public sees is calculated from field reports a staff member approved, and every number in a donor update links back to the reports it came from. Nobody types a figure in by hand.',
       stats: [
         { value: '4', label: 'days from first commit to a live AWS deployment' },
-        { value: '175+', label: 'automated tests that must pass before every deploy' },
         { value: '89', label: 'of the team’s 181 commits were mine' },
       ],
     },
@@ -499,28 +498,46 @@ export const projects = [
       'PostgreSQL',
       'AWS',
       'Google Gemini API',
-      'CI/CD',
+      'ChatGPT',
       'Offline-First',
       'AI-Assisted Development',
     ],
     body: [
-      'INTEX is the capstone of BYU’s Information Systems junior core: four days to build a real system for a real client. Ours was Solomon Rise & Care (SR&C), a nonprofit supporting families in the Solomon Islands through education, clean water and housing, and small businesses that create local jobs.',
-      'The brief asked for three things in one system. A public website that tells donors and partners what SR&C does. A staff office for answering inquiries, checking field reports, and publishing stories. And a phone app for field officers who often work without a signal. We built all three as one Node and Express app on PostgreSQL, deployed to AWS with automated tests gating every release.',
-      'The rule I cared most about came straight from the brief: public results must be calculated, not typed. A field officer records a school payment or a finished water station, a staff member approves it, and only then does it count toward the totals on the website. The same rule runs through donor updates. Each figure is a link to the approved reports it came from, so a number can always be traced and checked.',
-      'AI is in the system where it saves staff time without taking a decision away from them. Google Gemini suggests who a new inquiry is from, what it is about, how valuable it looks, and whether it is spam. Staff accept or change each suggestion, and the office tracks how often the suggestions were right. Gemini can also make a donor update read more warmly, but its wording is checked in code before anyone sees it: no new numbers, no missing stories, no names.',
+      'INTEX is BYU’s four-day Information Systems capstone. Our team of four built a public website, a staff office, and an offline field app for Solomon Rise & Care, a nonprofit in the Solomon Islands. It is one Node and Express app on PostgreSQL, deployed to AWS.',
     ],
-    bulletsTitle: 'What I built:',
-    bullets: [
-      'Inquiry triage with Google Gemini: answers restricted to fixed lists, checked before they are stored, with every staff decision logged and an accuracy report',
-      'Donor updates calculated from approved field data, with every number traceable to its source reports and optional AI rewording that is validated in code',
-      'An installable field app that works offline, re-sends anything the server lost, and stores reports and photos in PostgreSQL',
-      'Staff sign-in with Google and two-step verification using an authenticator app (TOTP), plus an admin audit log of who changed or exported what',
-      'A website editor with drafts, previews, versioned publishing, and photo permissions that block a photo’s public URLs the moment consent is withdrawn',
-      'Moving the staff office and field records onto Aurora PostgreSQL, with plain SQL migrations that rebuild the AWS database exactly and a least-privilege app account whose grants the tests verify',
-      'A WCAG 2.2 AA accessibility pass and a performance audit against the brief’s 1 MB page limit',
+    featuresTitle: 'What I built',
+    features: [
+      {
+        icon: 'ai',
+        title: 'AI inquiry triage',
+        text: 'Google Gemini suggests who wrote in, what they want, how valuable it looks, and whether it is spam. Staff accept or change each suggestion, and the office tracks how often it was right.',
+      },
+      {
+        icon: 'chart',
+        title: 'Traceable donor updates',
+        text: 'Drafted from field reports staff approved. Every number links to the reports behind it, and any AI rewording is checked in code so it cannot add figures.',
+      },
+      {
+        icon: 'flow',
+        title: 'Offline field app',
+        text: 'Installs on a phone, works without a signal, and sends reports and photos once it reconnects.',
+      },
+      {
+        icon: 'rules',
+        title: 'AWS database',
+        text: 'Helped extend the Aurora PostgreSQL database: migrations to move the staff office onto it, scripts that rebuild it exactly, and a limited app account. I used ChatGPT for much of this SQL work.',
+      },
+      {
+        icon: 'shield',
+        title: 'Secure staff sign-in',
+        text: 'Sign in with Google, two-step verification with an authenticator app, and an admin audit log of who changed or exported what.',
+      },
+      {
+        icon: 'globe',
+        title: 'Website editor',
+        text: 'Drafts, previews, and versioned publishing, with photo consent that hides a photo the moment it is withdrawn. Checked against WCAG 2.2 AA.',
+      },
     ],
-    outcome:
-      'A nonprofit’s numbers are only worth something if a donor can trust them. Making every figure trace back to an approved report took more work than a text box would have, and it is the part of the system I would defend first.',
     note: 'Office and field app screenshots use the project’s fictional test data. No real supporter or beneficiary information is shown.',
     links: [
       { label: 'Live site', url: 'https://srca-5.4-01.is404.net' },

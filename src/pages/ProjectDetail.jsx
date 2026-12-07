@@ -24,6 +24,26 @@ function Bullets({ items }) {
   )
 }
 
+// A grid of small boxes, one per piece of work: a scannable alternative to
+// paragraphs plus a bullet list. Each item is { icon, title, text }.
+function Features({ items }) {
+  return (
+    <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item) => (
+        <li key={item.title} className="rounded-xl border border-smoke-light p-5">
+          <div className="flex items-center gap-3">
+            <span className="shrink-0 rounded-lg bg-mist/50 p-2 text-ground" aria-hidden="true">
+              <Glyph icon={item.icon} className="h-5 w-5" />
+            </span>
+            <h3 className="!pt-0 text-base font-bold leading-snug sm:text-lg">{item.title}</h3>
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-smoke-dark">{item.text}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 // The outcome up front, for someone skimming: one sentence on what changed
 // and for whom, then the counts that back it. Only numbers from the write-up
 // itself go in `stats`, with no estimated savings.
@@ -169,6 +189,13 @@ export default function ProjectDetail() {
               <>
                 <h2 className="mt-8 text-xl sm:text-2xl">{project.bulletsTitle}</h2>
                 <Bullets items={project.bullets} />
+              </>
+            )}
+
+            {project.features?.length > 0 && (
+              <>
+                <h2 className="mt-8 text-xl sm:text-2xl">{project.featuresTitle}</h2>
+                <Features items={project.features} />
               </>
             )}
 
