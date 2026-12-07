@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 // Pickleball Pong: pong on a top-down pickleball court, against the computer.
-// Rally scoring to 11, win by 2. Mouse, touch, or arrow keys / W and S.
+// Rally scoring to 11, win by 2. Mouse, touch, or arrow keys / WASD. Your
+// paddle moves anywhere on your side, up to the net; moving into the ball as
+// you hit it adds pace.
 //
 // Everything is drawn on one canvas at a fixed logical size and scaled with
 // CSS; the game state lives in a ref so the animation loop never re-renders
@@ -16,7 +18,9 @@ const KITCHEN = ((W / 2 - MARGIN) * 7) / 22 // non-volley zone, 7 ft of a 22 ft 
 
 const PADDLE_H = 84
 const PADDLE_W = 16
-const PLAYER_X = 46
+const PLAYER_X = 46 // where the player starts: the baseline
+const PLAYER_MIN_X = PADDLE_W / 2 + 28 // leaves room for the grip
+const PLAYER_MAX_X = NET_X - PADDLE_W / 2 - 6 // up to the net, never over it
 const CPU_X = W - 46
 const BALL_R = 9
 
@@ -24,6 +28,7 @@ const SERVE_SPEED = 360
 const MAX_SPEED = 980
 const SPEED_UP = 1.08
 const PLAYER_KEY_SPEED = 560
+const SMASH = 0.35 // share of the paddle's forward speed passed to the ball
 const WIN_AT = 11
 
 const COLORS = {
@@ -49,10 +54,10 @@ function newGame() {
     pauseUntil: 0,
     server: 'player',
     score: { player: 0, cpu: 0 },
-    player: { y: H / 2, target: null },
+    player: { x: PLAYER_X, y: H / 2, prevX: PLAYER_X, vx: 0, targetX: null, targetY: null },
     cpu: { y: H / 2, aimError: 0 },
     ball: { x: PLAYER_X + 30, y: H / 2, vx: 0, vy: 0, spin: 0 },
-    keys: { up: false, down: false },
+    keys: { up: false, down: false, left: false, right: false },
     hits: 0,
   }
 }
@@ -60,7 +65,7 @@ function newGame() {
 function placeForServe(g) {
   const fromPlayer = g.server === 'player'
   g.ball = {
-    x: fromPlayer ? PLAYER_X + PADDLE_W / 2 + BALL_R + 4 : CPU_X - PADDLE_W / 2 - BALL_R - 4,
+    x: fromPlayer ? g.player.x + PADDLE_W / 2 + BALL_R + 4 : CPU_X - PADDLE_W / 2 - BALL_R - 4,
     y: fromPlayer ? g.player.y : g.cpu.y,
     vx: 0,
     vy: 0,
@@ -88,18 +93,23 @@ function winner(score) {
 }
 
 // Returns true when the ball meets this paddle, and sends it back with an
-// angle that depends on where it hit the face.
-// prevX is where the ball was last frame, so a fast ball can't skip through.
-function hitPaddle(g, paddleX, paddleY, dir, prevX) {
+// angle that depends on where it hit the face. The check compares last
+// frame's positions with this frame's, for the ball and the paddle both, so
+// neither a fast ball nor a paddle charging forward can pass straight through.
+// A paddle moving into the ball (paddleVx toward the net) adds pace.
+function hitPaddle(g, paddle, dir, prevBallX) {
   const b = g.ball
-  const face = paddleX + (dir > 0 ? PADDLE_W / 2 : -PADDLE_W / 2)
+  const half = dir > 0 ? PADDLE_W / 2 : -PADDLE_W / 2
+  const face = paddle.x + half
+  const prevFace = paddle.prevX + half
   const crossing = dir > 0
-    ? b.vx < 0 && b.x - BALL_R <= face && prevX - BALL_R >= face - 2
-    : b.vx > 0 && b.x + BALL_R >= face && prevX + BALL_R <= face + 2
-  if (!crossing || Math.abs(b.y - paddleY) > PADDLE_H / 2 + BALL_R) return false
+    ? b.x - BALL_R <= face && prevBallX - BALL_R >= prevFace - 2
+    : b.x + BALL_R >= face && prevBallX + BALL_R <= prevFace + 2
+  if (!crossing || Math.abs(b.y - paddle.y) > PADDLE_H / 2 + BALL_R) return false
 
-  const offset = clamp((b.y - paddleY) / (PADDLE_H / 2), -1, 1)
-  const speed = Math.min(Math.hypot(b.vx, b.vy) * SPEED_UP, MAX_SPEED)
+  const offset = clamp((b.y - paddle.y) / (PADDLE_H / 2), -1, 1)
+  const push = Math.max(0, paddle.vx * dir) * SMASH
+  const speed = Math.min(Math.hypot(b.vx, b.vy) * SPEED_UP + push, MAX_SPEED)
   const angle = offset * (Math.PI / 3.4)
   b.vx = Math.cos(angle) * speed * dir
   b.vy = Math.sin(angle) * speed
@@ -109,13 +119,26 @@ function hitPaddle(g, paddleX, paddleY, dir, prevX) {
 }
 
 function update(g, dt, now) {
-  // Player paddle: pointer sets a target, keys move it directly.
-  if (g.player.target != null) {
-    g.player.y += (g.player.target - g.player.y) * Math.min(1, dt * 18)
+  // Player paddle: the pointer sets a target, keys move it directly. It
+  // moves anywhere on the player's side of the net.
+  const p = g.player
+  p.prevX = p.x
+  const follow = Math.min(1, dt * 18)
+  if (p.targetX != null) p.x += (p.targetX - p.x) * follow
+  if (p.targetY != null) p.y += (p.targetY - p.y) * follow
+  if (g.keys.up) p.y -= PLAYER_KEY_SPEED * dt
+  if (g.keys.down) p.y += PLAYER_KEY_SPEED * dt
+  if (g.keys.left) p.x -= PLAYER_KEY_SPEED * dt
+  if (g.keys.right) p.x += PLAYER_KEY_SPEED * dt
+  p.x = clamp(p.x, PLAYER_MIN_X, PLAYER_MAX_X)
+  p.y = clamp(p.y, PADDLE_H / 2, H - PADDLE_H / 2)
+  // Serves come from the baseline, as in real pickleball: until the player
+  // serves, the paddle can only slide along it.
+  if (g.phase === 'ready' && g.server === 'player') {
+    p.x = PLAYER_X
+    p.prevX = PLAYER_X
   }
-  if (g.keys.up) g.player.y -= PLAYER_KEY_SPEED * dt
-  if (g.keys.down) g.player.y += PLAYER_KEY_SPEED * dt
-  g.player.y = clamp(g.player.y, PADDLE_H / 2, H - PADDLE_H / 2)
+  p.vx = dt > 0 ? (p.x - p.prevX) / dt : 0
 
   // Computer paddle: follows the ball when it is coming its way, drifts home
   // otherwise. It speeds up over a rally, but never quite perfectly.
@@ -145,7 +168,7 @@ function update(g, dt, now) {
 
 function step(g, dt, now) {
   const b = g.ball
-  const prevX = b.x
+  const prevBallX = b.x
   b.x += b.vx * dt
   b.y += b.vy * dt
   b.spin += (Math.hypot(b.vx, b.vy) * dt) / BALL_R
@@ -158,10 +181,10 @@ function step(g, dt, now) {
     b.vy = -Math.abs(b.vy)
   }
 
-  if (hitPaddle(g, PLAYER_X, g.player.y, 1, prevX)) {
+  if (hitPaddle(g, g.player, 1, prevBallX)) {
     g.cpu.aimError = (Math.random() - 0.5) * (60 + Math.min(g.hits, 10) * 10)
   }
-  hitPaddle(g, CPU_X, g.cpu.y, -1, prevX)
+  hitPaddle(g, { x: CPU_X, prevX: CPU_X, y: g.cpu.y, vx: 0 }, -1, prevBallX)
 
   let scorer = null
   if (b.x < -BALL_R * 2) scorer = 'cpu'
@@ -265,7 +288,7 @@ function drawBall(ctx, b) {
 
 function draw(ctx, g) {
   drawCourt(ctx)
-  drawPaddle(ctx, PLAYER_X, g.player.y, COLORS.player, -1)
+  drawPaddle(ctx, g.player.x, g.player.y, COLORS.player, -1)
   drawPaddle(ctx, CPU_X, g.cpu.y, COLORS.cpu, 1)
   drawBall(ctx, g.ball)
 
@@ -335,24 +358,31 @@ export default function Pickleball() {
       if (g.phase === 'ready' && g.server === 'player') serve(g)
     }
 
-    const toCanvasY = (clientY) => {
+    // The pointer sets where the paddle heads; past the net it just waits there.
+    const aim = (e) => {
       const rect = canvas.getBoundingClientRect()
-      return ((clientY - rect.top) / rect.height) * H
+      const p = gameRef.current.player
+      p.targetX = ((e.clientX - rect.left) / rect.width) * W
+      p.targetY = ((e.clientY - rect.top) / rect.height) * H
     }
-    const onPointerMove = (e) => {
-      gameRef.current.player.target = toCanvasY(e.clientY)
-    }
+    const onPointerMove = (e) => aim(e)
     const onPointerDown = (e) => {
-      gameRef.current.player.target = toCanvasY(e.clientY)
+      aim(e)
       press()
+    }
+    const KEYS = {
+      ArrowUp: 'up', w: 'up', W: 'up',
+      ArrowDown: 'down', s: 'down', S: 'down',
+      ArrowLeft: 'left', a: 'left', A: 'left',
+      ArrowRight: 'right', d: 'right', D: 'right',
     }
     const onKey = (down) => (e) => {
       const g = gameRef.current
-      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') g.keys.up = down
-      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') g.keys.down = down
+      if (KEYS[e.key]) g.keys[KEYS[e.key]] = down
       else if (down && (e.key === ' ' || e.key === 'Enter')) press()
       else return
-      g.player.target = null
+      g.player.targetX = null
+      g.player.targetY = null
       e.preventDefault()
     }
     const onKeyDown = onKey(true)
@@ -378,9 +408,10 @@ export default function Pickleball() {
       </Link>
       <h1 className="mt-4">Pickleball Pong</h1>
       <p className="mt-3 max-w-2xl text-smoke-mid">
-        You&rsquo;re the teal paddle. Move with your mouse, a finger, or the arrow keys, and
-        click, tap, or press Space to serve. Rally scoring to {WIN_AT}, win by 2. Hit the ball
-        off the edge of your paddle to angle it.
+        You&rsquo;re the teal paddle. Move it anywhere on your side, up to the net, with your
+        mouse, a finger, or the arrow keys, and click, tap, or press Space to serve. Rally
+        scoring to {WIN_AT}, win by 2. Hit the ball off the edge of your paddle to angle it, or
+        rush the net as you swing to hit it harder.
       </p>
 
       <div className="mt-6 overflow-hidden rounded-2xl shadow-lg shadow-ink/20">
@@ -396,7 +427,7 @@ export default function Pickleball() {
         {status}
       </p>
       <p className="mt-3 text-sm text-smoke-mid">
-        Keyboard: click the court first (or tab to it), then use &uarr; &darr; or W and S.
+        Keyboard: click the court first (or tab to it), then use the arrow keys or W, A, S, D.
       </p>
     </section>
   )
