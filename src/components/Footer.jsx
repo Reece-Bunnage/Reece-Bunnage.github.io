@@ -1,6 +1,41 @@
 import { Link } from 'react-router-dom'
 import { profile } from '../data/profile.js'
 import SocialLinks from './SocialLinks.jsx'
+import Gecko from './Gecko.jsx'
+
+// Little three-toed prints, alternating sides, fading out behind the gecko.
+function Footprints() {
+  const prints = Array.from({ length: 7 }, (_, i) => ({ x: 6 + i * 14, up: i % 2 === 0 }))
+  return (
+    <svg viewBox="0 0 104 20" className="h-6 w-auto text-steel" aria-hidden="true">
+      {prints.map(({ x, up }, i) => (
+        <g
+          key={x}
+          transform={`translate(${x} ${up ? 6 : 14}) rotate(90)`}
+          opacity={0.2 + (i / prints.length) * 0.6}
+        >
+          {[-35, 0, 35].map((a) => (
+            <circle key={a} cx={3 * Math.sin((a * Math.PI) / 180)} cy={-3 * Math.cos((a * Math.PI) / 180)} r="1.1" fill="currentColor" />
+          ))}
+          <circle cx="0" cy="0.4" r="1.6" fill="currentColor" />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+// A gecko walking along the footer's divider, trailing footprints.
+function GeckoTrail() {
+  return (
+    <div
+      className="pointer-events-none absolute left-4 top-0 flex -translate-y-1/2 items-center sm:left-8"
+      aria-hidden="true"
+    >
+      <Footprints />
+      <Gecko className="gecko-idle -ml-1 h-8 w-auto text-steel" spots="#1C5B74" />
+    </div>
+  )
+}
 
 export default function Footer() {
   return (
@@ -14,7 +49,8 @@ export default function Footer() {
         </div>
         <SocialLinks onDark />
       </div>
-      <div className="shell border-t border-white/10 py-5">
+      <div className="shell relative border-t border-white/10 py-5">
+        <GeckoTrail />
         <p className="text-center text-xs text-steel">
           Built with React, Vite, and Tailwind CSS. &nbsp;
           <Link to="/projects" className="text-accent hover:underline">

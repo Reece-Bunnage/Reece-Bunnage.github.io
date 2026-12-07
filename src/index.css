@@ -81,3 +81,60 @@
     @apply mb-4 text-base leading-relaxed text-smoke-dark last:mb-0;
   }
 }
+
+/* ---------------------------------------------------------------- Geckos
+   The Gecko component (src/components/Gecko.jsx) tags its tail and eyes.
+   .gecko-idle makes one feel alive: the tail sways now and then and the
+   eyes blink. .gecko-scurry is the navbar gecko's dash off-screen and back.
+   Everything here is off for visitors who prefer reduced motion. */
+.gecko .gecko-tail {
+  transform-box: view-box;
+  transform-origin: 40px 32px;
+}
+.gecko .gecko-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gecko-idle .gecko-tail {
+    animation: gecko-tail 6s ease-in-out infinite;
+  }
+  .gecko-idle .gecko-eye {
+    animation: gecko-blink 5s ease-in-out infinite;
+  }
+  .gecko-wiggle:hover .gecko-tail {
+    animation: gecko-tail-fast 0.5s ease-in-out infinite;
+  }
+  .gecko-scurry {
+    animation: gecko-scurry 2.6s cubic-bezier(.45, 0, .3, 1);
+  }
+  .gecko-scurry .gecko-tail {
+    animation: gecko-tail-fast 0.25s linear infinite;
+  }
+}
+
+@keyframes gecko-tail {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  76% { transform: rotate(-9deg); }
+  82% { transform: rotate(7deg); }
+  88% { transform: rotate(-4deg); }
+}
+@keyframes gecko-tail-fast {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+@keyframes gecko-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+/* Runs left along the bar and out of view, then reappears from the right
+   and settles back where it started. */
+@keyframes gecko-scurry {
+  0% { transform: translateX(0); }
+  42% { transform: translateX(-110vw); opacity: 1; }
+  43% { transform: translateX(-110vw); opacity: 0; }
+  44% { transform: translateX(30vw); opacity: 0; }
+  45% { transform: translateX(30vw); opacity: 1; }
+  100% { transform: translateX(0); }
+}

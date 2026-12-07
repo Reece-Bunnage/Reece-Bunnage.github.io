@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { profile } from '../data/profile.js'
+import NavGecko from './NavGecko.jsx'
 
 const LINKS = [
   { to: '/', label: 'Home' },
@@ -95,6 +96,7 @@ export default function Navbar() {
           </div>
         </div>
       )}
+      <NavGecko />
     </header>
   )
 }
