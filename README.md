@@ -50,7 +50,9 @@ To add a project, append one object to the `projects` array in
   bulletsTitle: 'What this involved:',
   bullets: ['...'],
   featuresTitle: 'What I built', // optional: boxes instead of (or as well as) bullets
-  features: [{ icon: 'ai', title: 'Short title', text: 'One or two sentences.' }],
+  features: [{ icon: 'ai', title: 'Short title', text: 'One or two sentences.',
+    // optional: makes the box clickable, opening a "Why I built it this way" dialog
+    decisions: [{ choice: 'The call', why: 'The reason.' }] }],
   outcome: 'Optional highlighted result.',
   note: 'Optional caveat, e.g. client systems not shown.',
   links: [{ label: 'View on GitHub', url: 'https://...' }],

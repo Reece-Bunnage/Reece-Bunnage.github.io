@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import ProjectVisual, { Glyph } from '../components/ProjectVisual.jsx'
 import Gallery from '../components/Gallery.jsx'
@@ -24,23 +24,119 @@ function Bullets({ items }) {
   )
 }
 
-// A grid of small boxes, one per piece of work: a scannable alternative to
-// paragraphs plus a bullet list. Each item is { icon, title, text }.
-function Features({ items }) {
+function FeatureHeading({ item, as: Heading = 'h3', className = '' }) {
   return (
-    <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((item) => (
-        <li key={item.title} className="rounded-xl border border-smoke-light p-5">
-          <div className="flex items-center gap-3">
-            <span className="shrink-0 rounded-lg bg-mist/50 p-2 text-ground" aria-hidden="true">
-              <Glyph icon={item.icon} className="h-5 w-5" />
-            </span>
-            <h3 className="!pt-0 text-base font-bold leading-snug sm:text-lg">{item.title}</h3>
+    <div className="flex items-center gap-3">
+      <span className="shrink-0 rounded-lg bg-mist/50 p-2 text-ground" aria-hidden="true">
+        <Glyph icon={item.icon} className="h-5 w-5" />
+      </span>
+      <Heading className={`!pt-0 font-bold leading-snug ${className}`}>{item.title}</Heading>
+    </div>
+  )
+}
+
+// The reasoning behind one box, in a native modal dialog: Esc, the close
+// button, or a click on the backdrop closes it, and focus returns to the box.
+function FeatureDialog({ item, onClose }) {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (item && !dialog.open) dialog.showModal()
+    if (!item && dialog.open) dialog.close()
+  }, [item])
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      aria-labelledby="feature-dialog-title"
+      className="w-[min(42rem,calc(100vw-2rem))] max-h-[85vh] overflow-y-auto rounded-2xl bg-white p-0
+                 text-left shadow-2xl backdrop:bg-ink/60"
+    >
+      {item && (
+        <div className="p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <div id="feature-dialog-title">
+              <FeatureHeading item={item} as="h2" className="text-xl sm:text-2xl" />
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full px-3 py-1 font-head text-2xl leading-none text-smoke-mid hover:bg-cream hover:text-ink"
+              aria-label="Close"
+            >
+              &times;
+            </button>
           </div>
-          <p className="mt-3 text-sm leading-relaxed text-smoke-dark">{item.text}</p>
-        </li>
-      ))}
-    </ul>
+          <p className="mt-4 leading-relaxed text-smoke-dark">{item.text}</p>
+          <h3 className="mt-6 !pt-0 font-head text-xs font-bold uppercase tracking-[0.2em] text-ground">
+            Why I built it this way
+          </h3>
+          <ul className="mt-3 space-y-4">
+            {item.decisions.map((d) => (
+              <li key={d.choice} className="border-l-2 border-steel pl-4">
+                <p className="font-head font-bold text-ink">{d.choice}</p>
+                <p className="mt-1 text-sm leading-relaxed text-smoke-dark">{d.why}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </dialog>
+  )
+}
+
+// A grid of small boxes, one per piece of work: a scannable alternative to
+// paragraphs plus a bullet list. Each item is { icon, title, text }, plus
+// optional `decisions: [{ choice, why }]`, which makes the box open a dialog.
+function Features({ items }) {
+  const [open, setOpen] = useState(null)
+  const trigger = useRef(null)
+  const close = () => {
+    setOpen(null)
+    trigger.current?.focus()
+  }
+
+  return (
+    <>
+      <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => {
+          const body = (
+            <>
+              <FeatureHeading item={item} className="text-base sm:text-lg" />
+              <p className="mt-3 text-sm leading-relaxed text-smoke-dark">{item.text}</p>
+            </>
+          )
+          return (
+            <li key={item.title} className="flex">
+              {item.decisions?.length ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    trigger.current = e.currentTarget
+                    setOpen(item)
+                  }}
+                  aria-haspopup="dialog"
+                  className="group flex w-full flex-col rounded-xl border border-smoke-light p-5 text-left
+                             transition hover:-translate-y-0.5 hover:border-steel hover:shadow-md
+                             focus-visible:outline focus-visible:outline-2 focus-visible:outline-steel"
+                >
+                  {body}
+                  <span className="mt-auto pt-4 font-head text-sm font-bold text-ground group-hover:text-ink">
+                    Why I built it this way <span aria-hidden="true">&rarr;</span>
+                  </span>
+                </button>
+              ) : (
+                <div className="w-full rounded-xl border border-smoke-light p-5">{body}</div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <FeatureDialog item={open} onClose={close} />
+    </>
   )
 }
 

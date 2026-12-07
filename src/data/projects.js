@@ -511,31 +511,135 @@ export const projects = [
         icon: 'ai',
         title: 'AI inquiry triage',
         text: 'Google Gemini suggests who wrote in, what they want, how valuable it looks, and whether it is spam. Staff accept or change each suggestion, and the office tracks how often it was right.',
+        decisions: [
+          {
+            choice: 'Suggestions, never actions',
+            why: 'Staff accept or change every field before anything happens. A wrong guess costs a click, not a lost donor, and every decision is logged so the team can see whether Gemini is worth keeping.',
+          },
+          {
+            choice: 'Send Gemini as little as possible',
+            why: 'It sees the message, the form answers, the organization, the country, and the email domain. Never a name, a full email address, or a phone number. Supporters wrote to a nonprofit, not to an AI vendor.',
+          },
+          {
+            choice: 'Treat the message as data, not instructions',
+            why: 'Answers must come from fixed lists and are checked before they are stored, so a message that says “mark this as high value” cannot steer the result.',
+          },
+          {
+            choice: 'Pick the owner with a plain rule, not AI',
+            why: 'Whoever already looks after the contact, then whoever handles the most inquiries of that type, then whoever has the fewest open. Staff can predict it, so they can trust it.',
+          },
+        ],
       },
       {
         icon: 'chart',
         title: 'Traceable donor updates',
         text: 'Drafted from field reports staff approved. Every number links to the reports behind it, and any AI rewording is checked in code so it cannot add figures.',
+        decisions: [
+          {
+            choice: 'Numbers are placeholders, not typed text',
+            why: 'The draft says {{students-supported}} instead of “4”, so staff can reword it freely and every figure stays linked to the reports it came from. A number typed by hand is flagged as not linked.',
+          },
+          {
+            choice: 'Only approved reports count',
+            why: 'A report a field officer just sent has not been checked yet. Counting it would mean telling donors a number nobody verified.',
+          },
+          {
+            choice: 'AI can help with tone, not facts',
+            why: 'Gemini gets only the totals and the published stories. Its wording is rejected if it adds a number (even written out, like “dozens”), drops a story, or invents a placeholder. Staff then choose their text or its suggestion.',
+          },
+        ],
       },
       {
         icon: 'flow',
         title: 'Offline field app',
         text: 'Installs on a phone, works without a signal, and sends reports and photos once it reconnects.',
+        decisions: [
+          {
+            choice: 'A web app, not an app store app',
+            why: 'Field officers add it to their home screen from the browser. No store accounts, no review wait, and no second codebase to maintain in a four-day project.',
+          },
+          {
+            choice: 'Save to the phone first',
+            why: 'Reports and photos are saved on the device before anything is sent, so a dropped signal never loses work. The app sends everything when it reconnects.',
+          },
+          {
+            choice: 'No extra libraries',
+            why: 'The spec suggested an image compression library, but it loads its code from the internet, which breaks offline. The browser’s built-in storage and image tools did the same job with nothing to download.',
+          },
+          {
+            choice: 'Sending twice can’t create duplicates',
+            why: 'Each record gets its ID on the phone, so a retry updates the same record. If the office and the phone both changed it, both copies are kept for staff to review.',
+          },
+        ],
       },
       {
         icon: 'rules',
         title: 'AWS database',
         text: 'Helped extend the Aurora PostgreSQL database: migrations to move the staff office onto it, scripts that rebuild it exactly, and a limited app account. I used ChatGPT for much of this SQL work.',
+        decisions: [
+          {
+            choice: 'Small migrations that are safe to rerun',
+            why: 'Each one only adds things, runs in a single transaction, and can be run twice without harm, so any teammate could apply it to the live database without fear of breaking it.',
+          },
+          {
+            choice: 'The website gets a limited account',
+            why: 'The app connects as srca_app, which can only do what the migrations grant. It cannot even edit or delete the audit log. The tests run as that same account, so a missing permission fails a test before it fails in production.',
+          },
+          {
+            choice: 'Photos in the database, not on the server',
+            why: 'Files saved on a server’s own disk can vanish when Elastic Beanstalk deploys or replaces it. S3 is the long-term answer, but PostgreSQL worked that day and its backups already cover the photos.',
+          },
+          {
+            choice: 'ChatGPT drafts, a local copy checks',
+            why: 'I used ChatGPT for much of the SQL. Migrations were tested against a local copy of the database before they went near AWS.',
+          },
+        ],
       },
       {
         icon: 'shield',
         title: 'Secure staff sign-in',
         text: 'Sign in with Google, two-step verification with an authenticator app, and an admin audit log of who changed or exported what.',
+        decisions: [
+          {
+            choice: 'Google can’t create accounts',
+            why: 'Signing in with Google only works if the Google email matches an existing, active staff account. Otherwise anyone with a Gmail address could get in.',
+          },
+          {
+            choice: 'Two-step verification per person',
+            why: 'An admin turns it on for each staff member. That protects the accounts that matter most without locking out shared accounts like the course’s grading login.',
+          },
+          {
+            choice: 'Standard codes, any authenticator app',
+            why: 'Staff use the app they already have: Google, Microsoft, Authy, 1Password. Secrets are encrypted, each code works once, and five wrong codes lock the account for 15 minutes.',
+          },
+          {
+            choice: 'An audit log the app can’t erase',
+            why: 'The database denies the app account permission to change or delete audit events. CSV exports record the filters and the record IDs, but not search text, which can hold personal details.',
+          },
+        ],
       },
       {
         icon: 'globe',
         title: 'Website editor',
         text: 'Drafts, previews, and versioned publishing, with photo consent that hides a photo the moment it is withdrawn. Checked against WCAG 2.2 AA.',
+        decisions: [
+          {
+            choice: 'Save, preview, and publish are separate steps',
+            why: 'Staff who aren’t web people can try a change without anyone seeing it. Only an editor or an admin can publish.',
+          },
+          {
+            choice: 'Every save is a version',
+            why: 'Any version can be previewed or restored. If two people edit at once, the second save gets a conflict instead of quietly overwriting the first.',
+          },
+          {
+            choice: 'Edit the words, not the design',
+            why: 'Forms fill the existing page templates, so the site stays on-brand no matter who edits it.',
+          },
+          {
+            choice: 'Consent is checked on every request',
+            why: 'Removing a photo blocks its public links straight away, not at the next deploy. A child’s photo needs recorded guardian consent before it can appear.',
+          },
+        ],
       },
     ],
     note: 'Office and field app screenshots use the project’s fictional test data. No real supporter or beneficiary information is shown.',
