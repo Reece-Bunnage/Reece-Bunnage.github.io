@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import { profile } from '../data/profile.js'
 import SocialLinks from './SocialLinks.jsx'
 import Gecko from './Gecko.jsx'
-import PickleballIcon from './PickleballIcon.jsx'
 
 // Little three-toed prints, alternating sides, fading out behind the gecko.
 function Footprints() {
@@ -52,16 +51,6 @@ export default function Footer() {
       </div>
       <div className="shell relative border-t border-white/10 py-5">
         <GeckoTrail />
-        <Link
-          to="/play"
-          aria-label="Play Pickleball Pong"
-          title="Play Pickleball Pong?"
-          className="pickleball-link absolute right-24 top-0 -translate-y-1/2 rounded-full p-1
-                     transition hover:scale-110 focus-visible:outline focus-visible:outline-2
-                     focus-visible:outline-accent sm:right-32"
-        >
-          <PickleballIcon className="h-9 w-auto" />
-        </Link>
         <p className="text-center text-xs text-steel">
           Built with React, Vite, and Tailwind CSS. &nbsp;
           <Link to="/projects" className="text-accent hover:underline">

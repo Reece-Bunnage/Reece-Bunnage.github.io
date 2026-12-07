@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { profile } from '../data/profile.js'
 import NavGecko from './NavGecko.jsx'
+import PickleballLink from './PickleballLink.jsx'
 
 const LINKS = [
   { to: '/', label: 'Home' },
@@ -24,14 +25,21 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 bg-ground/95 backdrop-blur">
+      {/* Wide screens: the paddle sits at the very left edge, outside the
+          centered content. Narrower ones have no room there, so it sits
+          beside the name instead (below). */}
+      <PickleballLink className="absolute left-4 top-1/2 hidden -translate-y-1/2 xl:block" />
       <nav className="shell flex items-center justify-between py-4">
-        <Link
-          to="/"
-          className="font-head text-lg font-bold text-white"
-          onClick={() => setOpen(false)}
-        >
-          Reece <span className="text-accent">Bunnage</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <PickleballLink className="-ml-1 xl:hidden" />
+          <Link
+            to="/"
+            className="font-head text-lg font-bold text-white"
+            onClick={() => setOpen(false)}
+          >
+            Reece <span className="text-accent">Bunnage</span>
+          </Link>
+        </div>
 
         <div className="hidden items-center gap-6 md:flex lg:gap-8">
           {LINKS.map((link) => (

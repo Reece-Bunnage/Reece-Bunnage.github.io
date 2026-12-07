@@ -133,7 +133,7 @@ None of these are in the nav, and all motion respects `prefers-reduced-motion`:
 - **Geckos** (`Gecko.jsx`, `NavGecko.jsx`): one clings under the navbar and scurries
   off when clicked, one walks the footer divider, one sits on the 404 page.
 - **Pickleball Pong** at `/play` (`src/pages/Pickleball.jsx`), reached from the
-  paddle icon on the footer divider. Difficulty lives in the constants at the top
+  paddle icon at the left of the header. Difficulty lives in the constants at the top
   of the file and in the computer's speed and aim error in `update()`.
 
 ## Resume content
