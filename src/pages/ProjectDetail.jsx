@@ -230,12 +230,30 @@ export default function ProjectDetail() {
 
   useEffect(() => {
     if (project) document.title = `${project.title} | Reece Bunnage`
+    // Hosted elsewhere: forward old links and bookmarks to the real page.
+    if (project?.href) window.location.replace(project.href)
   }, [project])
 
   if (!project) return <Navigate to="/projects" replace />
 
-  const index = projects.findIndex((p) => p.slug === slug)
-  const next = projects[(index + 1) % projects.length]
+  if (project.href) {
+    return (
+      <section className="shell py-32 text-center">
+        <p className="text-smoke-mid">
+          Taking you to{' '}
+          <a href={project.href} className="font-semibold text-ground underline">
+            {project.title}
+          </a>
+          &hellip;
+        </p>
+      </section>
+    )
+  }
+
+  // "Next" cycles through the pages on this site, skipping anything that
+  // only links out.
+  const onSite = projects.filter((p) => !p.href)
+  const next = onSite[(onSite.findIndex((p) => p.slug === slug) + 1) % onSite.length]
   const sections = project.sections ?? []
 
   return (

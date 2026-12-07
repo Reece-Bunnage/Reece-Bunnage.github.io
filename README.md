@@ -56,6 +56,10 @@ To add a project, append one object to the `projects` array in
   outcome: 'Optional highlighted result.',
   note: 'Optional caveat, e.g. client systems not shown.',
   links: [{ label: 'View on GitHub', url: 'https://...' }],
+  href: 'https://...',           // optional: lives elsewhere (e.g. a LinkedIn
+  hrefLabel: 'Read it on LinkedIn', // article). The card opens it in a new tab,
+                                 // /projects/<slug> forwards there, and "Next"
+                                 // skips it. Only card fields are needed then.
 }
 ```
 

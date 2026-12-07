@@ -37,13 +37,26 @@ export default function Home() {
           {writing[0] && (
             <p className="max-w-xl text-center text-sm text-smoke-mid">
               Also writing:{' '}
-              <Link
-                to={`/projects/${writing[0].slug}`}
-                className="font-semibold text-ground underline decoration-steel
-                           decoration-2 underline-offset-2 hover:decoration-ground"
-              >
-                {writing[0].title}
-              </Link>
+              {writing[0].href ? (
+                <a
+                  href={writing[0].href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-ground underline decoration-steel
+                             decoration-2 underline-offset-2 hover:decoration-ground"
+                >
+                  {writing[0].title}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : (
+                <Link
+                  to={`/projects/${writing[0].slug}`}
+                  className="font-semibold text-ground underline decoration-steel
+                             decoration-2 underline-offset-2 hover:decoration-ground"
+                >
+                  {writing[0].title}
+                </Link>
+              )}
               : an introduction to security for new business owners, through
               the three little pigs.
             </p>
