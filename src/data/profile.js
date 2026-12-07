@@ -52,6 +52,13 @@ export const certifications = [
     what: 'Cloud fundamentals, including the shared responsibility model and IAM.',
   },
   {
+    name: 'Professional Scrum Master I (PSM I)',
+    issuer: 'Scrum.org',
+    status: 'Earned',
+    date: '2026',
+    what: 'The Scrum framework: its roles, events, and artifacts, and the inspect-and-adapt loop behind them. I use it when I run requirements and releases with a development team.',
+  },
+  {
     name: 'Salesforce Certified Platform Administrator',
     issuer: 'Salesforce',
     status: 'Earned',
