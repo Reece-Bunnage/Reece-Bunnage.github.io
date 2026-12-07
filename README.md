@@ -177,6 +177,7 @@ icon placeholder — but real screenshots are better:
 | `public/images/projects/sharks-and-minnows.jpg` | Captured from the live demo |
 | `public/images/projects/web-brawler.jpg` | Captured from a local match |
 | `public/images/projects/bucketeer-{dashboard,bank-sync,rules}.jpg` | Supplied by Reece; shown as a 3-image gallery |
+| `public/images/projects/srca-*.jpg` | Home and map from the live SRCA site; office and field app from a local run on the INTEX repo's fictional test data |
 
 The two client/internal case studies shouldn't be screenshotted: the BYU IT
 automation entry uses an icon treatment, and the SOLVD engagement shows the

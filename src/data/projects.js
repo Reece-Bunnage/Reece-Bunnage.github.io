@@ -449,6 +449,85 @@ export const projects = [
     ],
   },
   {
+    slug: 'srca-nonprofit-platform',
+    kind: 'build',
+    featured: false,
+    title: 'Solomon Rise & Care: Nonprofit Website and Staff Office',
+    context: 'BYU INTEX capstone, team of four',
+    meta: 'November 30 – December 3, 2026 · Information Systems junior core',
+    summary:
+      'A public website, staff office, and offline field app for a nonprofit in the Solomon Islands, built and deployed to AWS in four days.',
+    impact: {
+      text: 'Every result the public sees is calculated from field reports a staff member approved, and every number in a donor update links back to the reports it came from. Nobody types a figure in by hand.',
+      stats: [
+        { value: '4', label: 'days from first commit to a live AWS deployment' },
+        { value: '175+', label: 'automated tests that must pass before every deploy' },
+        { value: '89', label: 'of the team’s 181 commits were mine' },
+      ],
+    },
+    image: '/images/projects/srca-home.jpg',
+    gallery: [
+      {
+        src: '/images/projects/srca-home.jpg',
+        caption: 'The public site: SR&C’s mission and photos, with a short path to Get Involved.',
+      },
+      {
+        src: '/images/projects/srca-impact-map.jpg',
+        caption: 'Interactive impact map of projects and businesses, with an illustrated fallback when map tiles can’t load.',
+      },
+      {
+        src: '/images/projects/srca-triage.jpg',
+        caption: 'An inquiry with Gemini’s suggested triage. Staff accept or change each field; nothing is applied automatically.',
+      },
+      {
+        src: '/images/projects/srca-triage-accuracy.jpg',
+        caption: 'Triage accuracy: how often staff kept each suggestion, and what they changed.',
+      },
+      {
+        src: '/images/projects/srca-donor-update.jpg',
+        caption: 'A donor update drafted from approved field reports. Each underlined number opens the reports behind it.',
+      },
+      {
+        src: '/images/projects/srca-field-app.jpg',
+        caption: 'The field app: installable on a phone, works without internet, and syncs reports when a signal returns.',
+      },
+    ],
+    icon: 'globe',
+    tags: [
+      'Node.js',
+      'Express',
+      'PostgreSQL',
+      'AWS',
+      'Google Gemini API',
+      'CI/CD',
+      'Offline-First',
+      'AI-Assisted Development',
+    ],
+    body: [
+      'INTEX is the capstone of BYU’s Information Systems junior core: four days to build a real system for a real client. Ours was Solomon Rise & Care (SR&C), a nonprofit supporting families in the Solomon Islands through education, clean water and housing, and small businesses that create local jobs.',
+      'The brief asked for three things in one system. A public website that tells donors and partners what SR&C does. A staff office for answering inquiries, checking field reports, and publishing stories. And a phone app for field officers who often work without a signal. We built all three as one Node and Express app on PostgreSQL, deployed to AWS with automated tests gating every release.',
+      'The rule I cared most about came straight from the brief: public results must be calculated, not typed. A field officer records a school payment or a finished water station, a staff member approves it, and only then does it count toward the totals on the website. The same rule runs through donor updates. Each figure is a link to the approved reports it came from, so a number can always be traced and checked.',
+      'AI is in the system where it saves staff time without taking a decision away from them. Google Gemini suggests who a new inquiry is from, what it is about, how valuable it looks, and whether it is spam. Staff accept or change each suggestion, and the office tracks how often the suggestions were right. Gemini can also make a donor update read more warmly, but its wording is checked in code before anyone sees it: no new numbers, no missing stories, no names.',
+    ],
+    bulletsTitle: 'What I built:',
+    bullets: [
+      'Inquiry triage with Google Gemini: answers restricted to fixed lists, checked before they are stored, with every staff decision logged and an accuracy report',
+      'Donor updates calculated from approved field data, with every number traceable to its source reports and optional AI rewording that is validated in code',
+      'An installable field app that works offline, re-sends anything the server lost, and stores reports and photos in PostgreSQL',
+      'Staff sign-in with Google and two-step verification using an authenticator app (TOTP), plus an admin audit log of who changed or exported what',
+      'A website editor with drafts, previews, versioned publishing, and photo permissions that block a photo’s public URLs the moment consent is withdrawn',
+      'Moving the staff office and field records onto Aurora PostgreSQL, with plain SQL migrations that rebuild the AWS database exactly and a least-privilege app account whose grants the tests verify',
+      'A WCAG 2.2 AA accessibility pass and a performance audit against the brief’s 1 MB page limit',
+    ],
+    outcome:
+      'A nonprofit’s numbers are only worth something if a donor can trust them. Making every figure trace back to an approved report took more work than a text box would have, and it is the part of the system I would defend first.',
+    note: 'Office and field app screenshots use the project’s fictional test data. No real supporter or beneficiary information is shown.',
+    links: [
+      { label: 'Live site', url: 'https://srca-5.4-01.is404.net' },
+      { label: 'View on GitHub', url: 'https://github.com/Reece-Bunnage/INTEX-SRCA' },
+    ],
+  },
+  {
     slug: 'web-brawler',
     kind: 'other',
     featured: false,
