@@ -138,3 +138,17 @@
   45% { transform: translateX(30vw); opacity: 1; }
   100% { transform: translateX(0); }
 }
+
+/* ------------------------------------------------------------ Pickleball
+   The footer's paddle icon: the ball hops while the link is hovered or
+   focused. Off for visitors who prefer reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .pickleball-link:hover .pickleball-ball,
+  .pickleball-link:focus-visible .pickleball-ball {
+    animation: pickleball-hop 0.6s ease-in-out infinite;
+  }
+}
+@keyframes pickleball-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}

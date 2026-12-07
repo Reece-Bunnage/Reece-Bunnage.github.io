@@ -125,6 +125,17 @@ the mobile drawer. Two things are *not* driven by it and need editing by hand:
 - `src/pages/NotFound.jsx` names the tabs in prose.
 - The `Resume` pill is hardcoded beside the array in both nav blocks.
 
+## Just for fun
+
+None of these are in the nav, and all motion respects `prefers-reduced-motion`:
+
+- **Click burst** (`ClickBurst.jsx`): a ring and sparks wherever someone clicks.
+- **Geckos** (`Gecko.jsx`, `NavGecko.jsx`): one clings under the navbar and scurries
+  off when clicked, one walks the footer divider, one sits on the 404 page.
+- **Pickleball Pong** at `/play` (`src/pages/Pickleball.jsx`), reached from the
+  paddle icon on the footer divider. Difficulty lives in the constants at the top
+  of the file and in the computer's speed and aim error in `update()`.
+
 ## Resume content
 
 Lives in `src/data/profile.js` and `src/data/experience.js`.

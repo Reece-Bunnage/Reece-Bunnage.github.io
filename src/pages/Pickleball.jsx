@@ -1,0 +1,403 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+// Pickleball Pong: pong on a top-down pickleball court, against the computer.
+// Rally scoring to 11, win by 2. Mouse, touch, or arrow keys / W and S.
+//
+// Everything is drawn on one canvas at a fixed logical size and scaled with
+// CSS; the game state lives in a ref so the animation loop never re-renders
+// React. Only the score is mirrored into React state, for the live region.
+
+const W = 880
+const H = 400
+const MARGIN = 22 // green surround around the blue court
+const NET_X = W / 2
+const KITCHEN = ((W / 2 - MARGIN) * 7) / 22 // non-volley zone, 7 ft of a 22 ft half
+
+const PADDLE_H = 84
+const PADDLE_W = 16
+const PLAYER_X = 46
+const CPU_X = W - 46
+const BALL_R = 9
+
+const SERVE_SPEED = 360
+const MAX_SPEED = 980
+const SPEED_UP = 1.08
+const PLAYER_KEY_SPEED = 560
+const WIN_AT = 11
+
+const COLORS = {
+  surround: '#3B7A57',
+  court: '#2C6E9B',
+  kitchen: '#2A6590',
+  line: '#F4F7F5',
+  net: '#1D2B33',
+  player: '#05F2DB',
+  cpu: '#F28B50',
+  edge: '#041e2e',
+  grip: '#041e2e',
+  ball: '#F4D93A',
+  hole: '#C9A800',
+}
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+
+function newGame() {
+  return {
+    phase: 'ready', // ready | playing | point | over
+    message: 'Click, tap, or press Space to serve',
+    pauseUntil: 0,
+    server: 'player',
+    score: { player: 0, cpu: 0 },
+    player: { y: H / 2, target: null },
+    cpu: { y: H / 2, aimError: 0 },
+    ball: { x: PLAYER_X + 30, y: H / 2, vx: 0, vy: 0, spin: 0 },
+    keys: { up: false, down: false },
+    hits: 0,
+  }
+}
+
+function placeForServe(g) {
+  const fromPlayer = g.server === 'player'
+  g.ball = {
+    x: fromPlayer ? PLAYER_X + PADDLE_W / 2 + BALL_R + 4 : CPU_X - PADDLE_W / 2 - BALL_R - 4,
+    y: fromPlayer ? g.player.y : g.cpu.y,
+    vx: 0,
+    vy: 0,
+    spin: g.ball.spin,
+  }
+  g.hits = 0
+}
+
+function serve(g) {
+  const dir = g.server === 'player' ? 1 : -1
+  const angle = (Math.random() * 0.7 - 0.35) // radians, a gentle diagonal
+  g.ball.vx = Math.cos(angle) * SERVE_SPEED * dir
+  g.ball.vy = Math.sin(angle) * SERVE_SPEED
+  g.cpu.aimError = (Math.random() - 0.5) * 50
+  g.phase = 'playing'
+  g.message = ''
+}
+
+function winner(score) {
+  const { player, cpu } = score
+  if ((player >= WIN_AT || cpu >= WIN_AT) && Math.abs(player - cpu) >= 2) {
+    return player > cpu ? 'player' : 'cpu'
+  }
+  return null
+}
+
+// Returns true when the ball meets this paddle, and sends it back with an
+// angle that depends on where it hit the face.
+// prevX is where the ball was last frame, so a fast ball can't skip through.
+function hitPaddle(g, paddleX, paddleY, dir, prevX) {
+  const b = g.ball
+  const face = paddleX + (dir > 0 ? PADDLE_W / 2 : -PADDLE_W / 2)
+  const crossing = dir > 0
+    ? b.vx < 0 && b.x - BALL_R <= face && prevX - BALL_R >= face - 2
+    : b.vx > 0 && b.x + BALL_R >= face && prevX + BALL_R <= face + 2
+  if (!crossing || Math.abs(b.y - paddleY) > PADDLE_H / 2 + BALL_R) return false
+
+  const offset = clamp((b.y - paddleY) / (PADDLE_H / 2), -1, 1)
+  const speed = Math.min(Math.hypot(b.vx, b.vy) * SPEED_UP, MAX_SPEED)
+  const angle = offset * (Math.PI / 3.4)
+  b.vx = Math.cos(angle) * speed * dir
+  b.vy = Math.sin(angle) * speed
+  b.x = face + BALL_R * dir
+  g.hits += 1
+  return true
+}
+
+function update(g, dt, now) {
+  // Player paddle: pointer sets a target, keys move it directly.
+  if (g.player.target != null) {
+    g.player.y += (g.player.target - g.player.y) * Math.min(1, dt * 18)
+  }
+  if (g.keys.up) g.player.y -= PLAYER_KEY_SPEED * dt
+  if (g.keys.down) g.player.y += PLAYER_KEY_SPEED * dt
+  g.player.y = clamp(g.player.y, PADDLE_H / 2, H - PADDLE_H / 2)
+
+  // Computer paddle: follows the ball when it is coming its way, drifts home
+  // otherwise. It speeds up over a rally, but never quite perfectly.
+  const b = g.ball
+  const coming = b.vx > 0 && b.x > W * 0.3
+  const target = coming ? b.y + g.cpu.aimError : H / 2
+  const cpuSpeed = 215 + Math.min(g.hits, 12) * 11
+  const diff = target - g.cpu.y
+  g.cpu.y += clamp(diff, -cpuSpeed * dt, cpuSpeed * dt)
+  g.cpu.y = clamp(g.cpu.y, PADDLE_H / 2, H - PADDLE_H / 2)
+
+  if (g.phase === 'ready' || g.phase === 'over') {
+    if (g.phase === 'ready') placeForServe(g)
+    return null
+  }
+  if (g.phase === 'point') {
+    if (now >= g.pauseUntil) {
+      g.phase = 'ready'
+      g.message = g.server === 'player' ? 'Your serve: click, tap, or press Space' : 'Computer serving...'
+      placeForServe(g)
+      if (g.server === 'cpu') g.autoServeAt = now + 900
+    }
+    return null
+  }
+  return step(g, dt, now)
+}
+
+function step(g, dt, now) {
+  const b = g.ball
+  const prevX = b.x
+  b.x += b.vx * dt
+  b.y += b.vy * dt
+  b.spin += (Math.hypot(b.vx, b.vy) * dt) / BALL_R
+
+  if (b.y < BALL_R) {
+    b.y = BALL_R
+    b.vy = Math.abs(b.vy)
+  } else if (b.y > H - BALL_R) {
+    b.y = H - BALL_R
+    b.vy = -Math.abs(b.vy)
+  }
+
+  if (hitPaddle(g, PLAYER_X, g.player.y, 1, prevX)) {
+    g.cpu.aimError = (Math.random() - 0.5) * (60 + Math.min(g.hits, 10) * 10)
+  }
+  hitPaddle(g, CPU_X, g.cpu.y, -1, prevX)
+
+  let scorer = null
+  if (b.x < -BALL_R * 2) scorer = 'cpu'
+  if (b.x > W + BALL_R * 2) scorer = 'player'
+  if (!scorer) return null
+
+  g.score[scorer] += 1
+  g.server = scorer
+  const won = winner(g.score)
+  if (won) {
+    g.phase = 'over'
+    g.message = won === 'player' ? 'You win! Click to play again' : 'Computer wins. Click to play again'
+  } else {
+    g.phase = 'point'
+    g.pauseUntil = now + 800
+    g.message = scorer === 'player' ? 'Point!' : 'Computer’s point'
+  }
+  return scorer
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, r)
+}
+
+function drawCourt(ctx) {
+  ctx.fillStyle = COLORS.surround
+  ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = COLORS.court
+  ctx.fillRect(MARGIN, MARGIN, W - MARGIN * 2, H - MARGIN * 2)
+  ctx.fillStyle = COLORS.kitchen
+  ctx.fillRect(NET_X - KITCHEN, MARGIN, KITCHEN * 2, H - MARGIN * 2)
+
+  ctx.strokeStyle = COLORS.line
+  ctx.lineWidth = 3
+  ctx.strokeRect(MARGIN, MARGIN, W - MARGIN * 2, H - MARGIN * 2)
+  ctx.beginPath()
+  // Kitchen (non-volley) lines, then the centerlines of each service court.
+  ctx.moveTo(NET_X - KITCHEN, MARGIN)
+  ctx.lineTo(NET_X - KITCHEN, H - MARGIN)
+  ctx.moveTo(NET_X + KITCHEN, MARGIN)
+  ctx.lineTo(NET_X + KITCHEN, H - MARGIN)
+  ctx.moveTo(MARGIN, H / 2)
+  ctx.lineTo(NET_X - KITCHEN, H / 2)
+  ctx.moveTo(NET_X + KITCHEN, H / 2)
+  ctx.lineTo(W - MARGIN, H / 2)
+  ctx.stroke()
+
+  // Net: posts, mesh, and the white tape along the top.
+  ctx.fillStyle = COLORS.net
+  ctx.fillRect(NET_X - 5, MARGIN - 12, 10, 10)
+  ctx.fillRect(NET_X - 5, H - MARGIN + 2, 10, 10)
+  ctx.strokeStyle = 'rgba(29, 43, 51, 0.55)'
+  ctx.lineWidth = 1
+  for (let y = MARGIN; y < H - MARGIN; y += 8) {
+    ctx.beginPath()
+    ctx.moveTo(NET_X - 3, y)
+    ctx.lineTo(NET_X + 3, y + 8)
+    ctx.moveTo(NET_X + 3, y)
+    ctx.lineTo(NET_X - 3, y + 8)
+    ctx.stroke()
+  }
+  ctx.fillStyle = COLORS.line
+  ctx.fillRect(NET_X - 1.5, MARGIN - 4, 3, H - MARGIN * 2 + 8)
+}
+
+function drawPaddle(ctx, x, y, color, gripSide) {
+  // Grip sticks out toward the player's own baseline.
+  ctx.fillStyle = COLORS.grip
+  roundRect(ctx, gripSide < 0 ? x - PADDLE_W / 2 - 22 : x + PADDLE_W / 2 - 2, y - 5, 24, 10, 4)
+  ctx.fill()
+  ctx.fillStyle = color
+  ctx.strokeStyle = COLORS.edge
+  ctx.lineWidth = 3
+  roundRect(ctx, x - PADDLE_W / 2, y - PADDLE_H / 2, PADDLE_W, PADDLE_H, 7)
+  ctx.fill()
+  ctx.stroke()
+}
+
+function drawBall(ctx, b) {
+  ctx.save()
+  ctx.translate(b.x, b.y)
+  // Soft shadow, then the ball with its holes turning as it spins.
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'
+  ctx.beginPath()
+  ctx.ellipse(3, 5, BALL_R, BALL_R * 0.6, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.rotate(b.spin)
+  ctx.fillStyle = COLORS.ball
+  ctx.beginPath()
+  ctx.arc(0, 0, BALL_R, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = COLORS.hole
+  for (const [hx, hy] of [[-3.5, -3], [3, -3.5], [0, 1], [-4, 3.5], [4, 3]]) {
+    ctx.beginPath()
+    ctx.arc(hx, hy, 1.4, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+function draw(ctx, g) {
+  drawCourt(ctx)
+  drawPaddle(ctx, PLAYER_X, g.player.y, COLORS.player, -1)
+  drawPaddle(ctx, CPU_X, g.cpu.y, COLORS.cpu, 1)
+  drawBall(ctx, g.ball)
+
+  ctx.textAlign = 'center'
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'
+  ctx.font = 'bold 34px Ubuntu, system-ui, sans-serif'
+  ctx.fillText(String(g.score.player), NET_X - 60, 60)
+  ctx.fillText(String(g.score.cpu), NET_X + 60, 60)
+
+  if (g.message) {
+    ctx.font = 'bold 20px Ubuntu, system-ui, sans-serif'
+    const width = ctx.measureText(g.message).width + 36
+    ctx.fillStyle = 'rgba(4, 30, 46, 0.78)'
+    roundRect(ctx, NET_X - width / 2, H / 2 + 50, width, 40, 20)
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.fillText(g.message, NET_X, H / 2 + 77)
+  }
+}
+
+export default function Pickleball() {
+  const canvasRef = useRef(null)
+  const gameRef = useRef(newGame())
+  const [score, setScore] = useState({ player: 0, cpu: 0 })
+  const [status, setStatus] = useState('')
+
+  useEffect(() => {
+    document.title = 'Pickleball Pong | Reece Bunnage'
+  }, [])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const ctx = canvas.getContext('2d')
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = W * dpr
+    canvas.height = H * dpr
+    ctx.scale(dpr, dpr)
+
+    let frame
+    let last = performance.now()
+    const loop = (now) => {
+      const g = gameRef.current
+      const dt = Math.min((now - last) / 1000, 1 / 30)
+      last = now
+      if (g.phase === 'ready' && g.server === 'cpu' && g.autoServeAt && now >= g.autoServeAt) {
+        g.autoServeAt = 0
+        serve(g)
+      }
+      const scorer = update(g, dt, now)
+      if (scorer) {
+        setScore({ ...g.score })
+        setStatus(g.phase === 'over' ? g.message : `${scorer === 'player' ? 'Your' : 'Computer’s'} point. ${g.score.player} to ${g.score.cpu}.`)
+      }
+      draw(ctx, g)
+      frame = requestAnimationFrame(loop)
+    }
+    frame = requestAnimationFrame(loop)
+
+    const press = () => {
+      const g = gameRef.current
+      if (g.phase === 'over') {
+        gameRef.current = newGame()
+        setScore({ player: 0, cpu: 0 })
+        setStatus('New game.')
+        return
+      }
+      if (g.phase === 'ready' && g.server === 'player') serve(g)
+    }
+
+    const toCanvasY = (clientY) => {
+      const rect = canvas.getBoundingClientRect()
+      return ((clientY - rect.top) / rect.height) * H
+    }
+    const onPointerMove = (e) => {
+      gameRef.current.player.target = toCanvasY(e.clientY)
+    }
+    const onPointerDown = (e) => {
+      gameRef.current.player.target = toCanvasY(e.clientY)
+      press()
+    }
+    const onKey = (down) => (e) => {
+      const g = gameRef.current
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') g.keys.up = down
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') g.keys.down = down
+      else if (down && (e.key === ' ' || e.key === 'Enter')) press()
+      else return
+      g.player.target = null
+      e.preventDefault()
+    }
+    const onKeyDown = onKey(true)
+    const onKeyUp = onKey(false)
+
+    canvas.addEventListener('pointermove', onPointerMove)
+    canvas.addEventListener('pointerdown', onPointerDown)
+    canvas.addEventListener('keydown', onKeyDown)
+    canvas.addEventListener('keyup', onKeyUp)
+    return () => {
+      cancelAnimationFrame(frame)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('keydown', onKeyDown)
+      canvas.removeEventListener('keyup', onKeyUp)
+    }
+  }, [])
+
+  return (
+    <section className="shell py-12 sm:py-16">
+      <Link to="/" className="font-head text-sm font-bold text-ground hover:text-ink">
+        <span aria-hidden="true">&larr;</span> Back to the site
+      </Link>
+      <h1 className="mt-4">Pickleball Pong</h1>
+      <p className="mt-3 max-w-2xl text-smoke-mid">
+        You&rsquo;re the teal paddle. Move with your mouse, a finger, or the arrow keys, and
+        click, tap, or press Space to serve. Rally scoring to {WIN_AT}, win by 2. Hit the ball
+        off the edge of your paddle to angle it.
+      </p>
+
+      <div className="mt-6 overflow-hidden rounded-2xl shadow-lg shadow-ink/20">
+        <canvas
+          ref={canvasRef}
+          tabIndex={0}
+          aria-label={`Pickleball Pong game. You ${score.player}, computer ${score.cpu}. Use the arrow keys to move and Space to serve.`}
+          className="block aspect-[880/400] w-full touch-none select-none focus-visible:outline
+                     focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-accent"
+        />
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {status}
+      </p>
+      <p className="mt-3 text-sm text-smoke-mid">
+        Keyboard: click the court first (or tab to it), then use &uarr; &darr; or W and S.
+      </p>
+    </section>
+  )
+}
